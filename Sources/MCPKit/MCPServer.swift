@@ -77,7 +77,7 @@ public struct MCPServer {
 
     private func registerToolHandlers(provider: any MCPToolProvider) async {
         #if canImport(OSLog)
-        let callToolLog = Logger(subsystem: "MCPKit", category: "CallTool")
+        let callToolLog = OSLog(subsystem: "MCPKit", category: "CallTool")
         #endif
 
         await server.withMethodHandler(ListTools.self) { _ in
@@ -91,7 +91,7 @@ public struct MCPServer {
             if callToolLog.isEnabled(type: .debug) {
                 let advertised = await provider.tools().map(\.name)
                 if !advertised.contains(params.name) {
-                    callToolLog.debug(
+                    Logger(callToolLog).debug(
                         """
                         callTool name \(params.name, privacy: .public) \
                         is not in the advertised tools list \

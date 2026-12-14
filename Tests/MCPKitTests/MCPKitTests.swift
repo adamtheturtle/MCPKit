@@ -419,7 +419,7 @@ struct ProviderDefaultTests {
         #expect(text == "pong")
 
         #if canImport(OSLog)
-        let debugEnabled = Logger(subsystem: "MCPKit", category: "CallTool").isEnabled(type: .debug)
+        let debugEnabled = OSLog(subsystem: "MCPKit", category: "CallTool").isEnabled(type: .debug)
         #expect(await provider.toolsCallCount == (debugEnabled ? 1 : 0))
         #else
         #expect(await provider.toolsCallCount == 0)

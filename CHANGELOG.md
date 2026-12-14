@@ -4,6 +4,10 @@
 
 - Track changes here before the next tagged release.
 
+## 0.6.1
+
+- Fix a launch crash on macOS 15 by checking debug logging through OSLog.
+
 ## 0.6.0
 
 - Reject NUL bytes and invalid UTF-8 in text tool results.
