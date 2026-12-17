@@ -1,6 +1,6 @@
 # Repository-local configuration prevents SwiftFormat from inheriting options
 # from a parent checkout when this package is developed as a nested dependency.
---swiftversion 6.1
+--swiftversion 6.2
 --exclude .build
 
 # SwiftFormat merges every config found between the input and filesystem root.

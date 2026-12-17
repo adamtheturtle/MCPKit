@@ -14,7 +14,7 @@ Use [MCPClientInstall](https://github.com/adamtheturtle/MCPClientInstall) and it
 2. Depend on `MCPClientInstall` and import its product where you show install UI.
 3. Generate snippets with the catalogue API rather than string-concatenating JSON.
 4. Link readers to MCPClientInstall documentation from any in-app "Connect a client" help.
-5. Keep MCPKit focused on ``MCPToolProvider``, ``MCPServer``, and logging.
+5. Keep MCPKit focused on ``StdioBootstrap``, validation, and logging.
 
 ## Cross-links
 

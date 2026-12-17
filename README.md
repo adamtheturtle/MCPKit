@@ -9,14 +9,14 @@ Scaffolding for exposing Swift app features as a Model Context Protocol server, 
 ## Installation
 
 ```swift
-.package(url: "https://github.com/adamtheturtle/MCPKit.git", from: "0.1.0")
+.package(url: "https://github.com/adamtheturtle/MCPKit.git", from: "0.7.0")
 ```
 
 Add the `MCPKit` product to your target dependencies.
 
 ## Product
 
-- `MCPKit`: Provider protocols, server bootstrap, argument helpers, result builders, and activity logging for MCP integrations.
+- `MCPKit`: Stdio bootstrap, argument helpers, result builders, and activity logging for MCP integrations.
 - `MCPKitExample`: Minimal stdio host (`swift run MCPKitExample --mcp`) demonstrating tools, prompts, and bootstrap.
 
 ## Client configuration migration
@@ -26,8 +26,8 @@ Keeping client paths, formats, snippets, and safe file editing in that package p
 
 ## Requirements
 
-- Swift 6.1+
-- macOS 13+, Mac Catalyst 16+, iOS 16+, watchOS 9+, tvOS 16+, or visionOS 1+
+- Swift 6.2.3+
+- macOS 15+, Mac Catalyst 18+, iOS 18+, watchOS 11+, tvOS 18+, or visionOS 2+
 
 ## Testing
 

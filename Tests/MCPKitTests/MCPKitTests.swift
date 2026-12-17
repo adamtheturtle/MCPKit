@@ -2,20 +2,11 @@
 //  MCPKitTests.swift
 //  MCPKitTests
 //
-//  Exercises the service-agnostic MCP scaffolding: argument coercion, the JSON
-//  descriptor -> Tool bridge, the result builders, the prompt helpers, and the
-//  MCPToolProvider default implementations. The server bootstrap is thin glue over the
-//  SDK; these prove the reusable logic a host app builds on. The JSONL activity log has
-//  enough of its own behaviour to warrant a file: see `JSONLLogTests.swift`.
-//
 
 import Foundation
 import MCP
 @testable import MCPKit
 import Testing
-#if canImport(OSLog)
-import OSLog
-#endif
 
 @Suite("Argument coercion")
 struct ArgumentTests {
@@ -169,8 +160,8 @@ struct ToolSchemaTests {
         ]
         let tool = try #require(mcpTool(from: descriptor))
         #expect(tool.annotations.idempotentHint == true)
-        #expect(tool._meta?["customHint"] == .string("keep-me"))
-        #expect(tool._meta?["title"] == nil)
+        #expect(tool.meta?["customHint"] == .string("keep-me"))
+        #expect(tool.meta?["title"] == nil)
     }
 }
 
@@ -185,7 +176,7 @@ struct ResultTests {
     @Test
     func `textResult carries the text and optional error flag`() {
         #expect(text(of: textResult("ok")) == "ok")
-        #expect(textResult("ok").isError == nil)
+        #expect(textResult("ok").isError == false)
         #expect(errorResult("bad").isError == true)
         #expect(text(of: errorResult("bad")) == "bad")
     }
@@ -238,25 +229,17 @@ struct ResultTests {
 struct StdioBootstrapTests {
     @Test
     func `wantsStdioMCP detects the flag past the executable path`() {
-        #expect(MCPServer.wantsStdioMCP(["/path/to/app", "--mcp"]))
-        #expect(MCPServer.wantsStdioMCP(["/path/to/app", "--other", "--mcp"]))
-        #expect(!MCPServer.wantsStdioMCP(["/path/to/app"]))
-        #expect(!MCPServer.wantsStdioMCP(["/path/to/app", "--other"]))
+        #expect(StdioBootstrap.wantsStdioMCP(["/path/to/app", "--mcp"]))
+        #expect(StdioBootstrap.wantsStdioMCP(["/path/to/app", "--other", "--mcp"]))
+        #expect(!StdioBootstrap.wantsStdioMCP(["/path/to/app"]))
+        #expect(!StdioBootstrap.wantsStdioMCP(["/path/to/app", "--other"]))
         // The flag in argv[0] (the executable path itself) doesn't count.
-        #expect(!MCPServer.wantsStdioMCP(["--mcp"]))
+        #expect(!StdioBootstrap.wantsStdioMCP(["--mcp"]))
     }
 
     @Test
     func `stdioModeFlag is the conventional --mcp`() {
-        #expect(MCPServer.stdioModeFlag == "--mcp")
-    }
-
-    @Test
-    func `stdioDefaultCapabilities advertise tools only`() {
-        let capabilities = MCPServer.stdioDefaultCapabilities
-        #expect(capabilities.tools != nil)
-        #expect(capabilities.prompts == nil)
-        #expect(capabilities.resources == nil)
+        #expect(StdioBootstrap.stdioModeFlag == "--mcp")
     }
 
     @Test
@@ -285,146 +268,3 @@ struct StdioBootstrapTests {
 }
 
 private final class TestBundleMarker: NSObject {}
-
-/// A minimal provider that only implements the two required methods, so the optional
-/// prompt/resource defaults are exercised.
-private struct ToolsOnlyProvider: MCPToolProvider {
-    func tools() async -> [Tool] {
-        [Tool(name: "ping", description: "Ping.", inputSchema: .object([:]))]
-    }
-
-    func callTool(_ name: String, arguments _: [String: Value]?) async -> CallTool.Result {
-        name == "ping" ? textResult("pong") : errorResult("Unknown tool: \(name)")
-    }
-}
-
-private struct ThrowingToolProvider: MCPToolProvider {
-    func tools() async -> [Tool] {
-        [Tool(name: "fail", description: "Fails.", inputSchema: .object([:]))]
-    }
-
-    func callTool(_ name: String, arguments _: [String: Value]?) async throws -> CallTool.Result {
-        throw MCPError.invalidParams("Provider rejected \(name)")
-    }
-}
-
-/// Counts `tools()` invocations so call-path logging can prove it does not fetch
-/// the list unless debug logging will actually emit.
-private actor CountingToolsProvider: MCPToolProvider {
-    private(set) var toolsCallCount = 0
-
-    func tools() async -> [Tool] {
-        toolsCallCount += 1
-        return [Tool(name: "ping", description: "Ping.", inputSchema: .object([:]))]
-    }
-
-    func callTool(_ name: String, arguments _: [String: Value]?) async -> CallTool.Result {
-        name == "ping" ? textResult("pong") : errorResult("Unknown tool: \(name)")
-    }
-}
-
-@Suite("MCPToolProvider defaults")
-struct ProviderDefaultTests {
-    private let provider = ToolsOnlyProvider()
-
-    @Test
-    func `tools and callTool work as implemented`() async {
-        #expect(await provider.tools().map(\.name) == ["ping"])
-        let pong = await provider.callTool("ping", arguments: nil)
-        guard case let .text(text, _, _) = pong.content.first else { Issue.record("no text"); return }
-
-        #expect(text == "pong")
-    }
-
-    @Test
-    func `prompts and resources default to empty`() async {
-        #expect(await provider.prompts().isEmpty)
-        #expect(await provider.resources().isEmpty)
-        #expect(await provider.resourceTemplates().isEmpty)
-    }
-
-    @Test
-    func `getPrompt defaults to throwing unknownPrompt`() async {
-        await #expect(throws: PromptError.unknownPrompt("x")) {
-            try await provider.getPrompt("x", arguments: nil)
-        }
-    }
-
-    @Test
-    func `readResource defaults to throwing unknownResource`() async {
-        await #expect(throws: ResourceError.unknownResource("app://nope")) {
-            try await provider.readResource("app://nope")
-        }
-    }
-
-    @Test
-    func `tool errors propagate through the server handler`() async throws {
-        let (clientTransport, serverTransport) = await InMemoryTransport.createConnectedPair()
-        let client = Client(name: "TestClient", version: "1.0")
-        let server = MCPServer(name: "TestServer", version: "1.0", provider: ThrowingToolProvider())
-
-        try await server.start(transport: serverTransport)
-        _ = try await client.connect(transport: clientTransport)
-
-        let context: RequestContext<CallTool.Result> = try await client.callTool(name: "fail", arguments: nil)
-        await #expect(throws: (any Error).self) {
-            try await context.value
-        }
-
-        await client.disconnect()
-    }
-
-    @Test
-    func `tools-only servers do not register unadvertised prompt handlers`() async throws {
-        let (clientTransport, serverTransport) = await InMemoryTransport.createConnectedPair()
-        let client = Client(name: "TestClient", version: "1.0")
-        let server = MCPServer(
-            name: "TestServer",
-            version: "1.0",
-            capabilities: .init(tools: .init(listChanged: false)),
-            provider: ToolsOnlyProvider()
-        )
-
-        try await server.start(transport: serverTransport)
-        _ = try await client.connect(transport: clientTransport)
-
-        let tools = try await client.listTools()
-        #expect(tools.tools.map(\.name) == ["ping"])
-
-        let request = ListPrompts.request(.init())
-        let context: RequestContext<ListPrompts.Result> = try await client.send(request)
-        await #expect(throws: (any Error).self) {
-            try await context.value
-        }
-
-        await client.disconnect()
-    }
-
-    @Test
-    func `tools/call fetches tools only when debug logging will emit`() async throws {
-        let provider = CountingToolsProvider()
-        let (clientTransport, serverTransport) = await InMemoryTransport.createConnectedPair()
-        let client = Client(name: "TestClient", version: "1.0")
-        let server = MCPServer(name: "TestServer", version: "1.0", provider: provider)
-
-        try await server.start(transport: serverTransport)
-        _ = try await client.connect(transport: clientTransport)
-
-        let context: RequestContext<CallTool.Result> = try await client.callTool(name: "ping", arguments: nil)
-        let result = try await context.value
-        guard case let .text(text, _, _) = result.content.first else {
-            Issue.record("no text")
-            return
-        }
-        #expect(text == "pong")
-
-        #if canImport(OSLog)
-        let debugEnabled = OSLog(subsystem: "MCPKit", category: "CallTool").isEnabled(type: .debug)
-        #expect(await provider.toolsCallCount == (debugEnabled ? 1 : 0))
-        #else
-        #expect(await provider.toolsCallCount == 0)
-        #endif
-
-        await client.disconnect()
-    }
-}

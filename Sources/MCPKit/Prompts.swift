@@ -10,22 +10,12 @@
 //
 
 import Foundation
-import MCP
 
-/// Raised when a prompt can't be rendered. A host's `MCPToolProvider.getPrompt` throws
-/// these and `MCPServer` maps them to JSON-RPC `invalidParams` errors.
+/// A prompt argument or lookup failure.
 public enum PromptError: Swift.Error, Equatable {
     case unknownPrompt(String)
     case missingArgument(String)
     case invalidArgument(name: String, reason: String)
-}
-
-/// Raised when a resource can't be read. A host's `MCPToolProvider.readResource` throws
-/// these and `MCPServer` maps them to JSON-RPC `invalidParams` errors.
-public enum ResourceError: Swift.Error, Equatable {
-    case unknownResource(String)
-    case invalidURI(String)
-    case readFailed(uri: String, reason: String)
 }
 
 /// The largest prompt argument these helpers return, measured as UTF-8 bytes.
@@ -85,9 +75,4 @@ public func requiredPromptArgument(_ arguments: [String: String]?, _ key: String
     case let .valid(value):
         return value
     }
-}
-
-/// A user-role text message, the common building block of a rendered prompt.
-public func userPromptMessage(_ text: String) -> Prompt.Message {
-    .user(.text(text: text))
 }

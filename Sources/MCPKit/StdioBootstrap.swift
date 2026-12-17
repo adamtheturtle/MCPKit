@@ -2,7 +2,7 @@
 //  StdioBootstrap.swift
 //  MCPKit
 //
-//  The stdio entry-point bootstrap for a host app built around `MCPServer`. When a host
+//  The stdio entry-point bootstrap for a host app using the SDK. When a host
 //  binary is launched with `--mcp` it must NOT start its UI: it speaks MCP over stdio, so
 //  its synchronous `main` needs to bridge to the async server and never return. This lifts
 //  that shared shape here: detect the flag, read the bundle version, build the server, run
@@ -18,22 +18,15 @@
 import Foundation
 import MCP
 
-public extension MCPServer {
+public enum StdioBootstrap {
     /// The conventional command-line flag that switches a host binary into headless MCP
     /// mode. A host's `main` checks `wantsStdioMCP(_:)` (or this literal) before starting
     /// its UI.
-    static let stdioModeFlag = "--mcp"
-
-    /// Default capabilities for
-    /// ``runOverStdioUntilExit(name:version:capabilities:isEnabled:disabledMessage:onLaunch:provider:)``:
-    /// tools only, without prompt or resource advertisements.
-    public static let stdioDefaultCapabilities = Server.Capabilities(
-        tools: .init(listChanged: false)
-    )
+    public static let stdioModeFlag = "--mcp"
 
     /// Whether `arguments` (typically `CommandLine.arguments`) requests headless MCP mode,
     /// i.e. contains the `--mcp` flag past the executable path.
-    static func wantsStdioMCP(_ arguments: [String] = CommandLine.arguments) -> Bool {
+    public static func wantsStdioMCP(_ arguments: [String] = CommandLine.arguments) -> Bool {
         arguments.dropFirst().contains(stdioModeFlag)
     }
 
@@ -42,13 +35,13 @@ public extension MCPServer {
     ///
     /// CLI / SPM executable targets often ship without an `Info.plist`, so this falls back
     /// to `"1.0"`. Pass an explicit `version:` to
-    /// ``runOverStdioUntilExit(name:version:capabilities:isEnabled:disabledMessage:onLaunch:provider:)``
+    /// ``runOverStdioUntilExit(name:version:isEnabled:disabledMessage:onLaunch:register:)``
     /// when that default is wrong for your binary.
-    static var bundleShortVersion: String {
+    public static var bundleShortVersion: String {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0"
     }
 
-    /// Serves `provider` over stdio until the client disconnects, then exits the process -
+    /// Serves registered handlers over stdio until the client disconnects, then exits the process -
     /// the all-in-one entry a host's `main` calls once it has decided (via
     /// `wantsStdioMCP(_:)`) that it's in MCP mode. It never returns.
     ///
@@ -70,19 +63,17 @@ public extension MCPServer {
     /// - Parameters:
     ///   - name: The server identity for `serverInfo` and error-log prefixing.
     ///   - version: The version for `serverInfo`. Defaults to `bundleShortVersion`.
-    ///   - capabilities: Advertised capabilities. Defaults to tools-only.
     ///   - isEnabled: The app's enabled-gate check, run before serving. Defaults to `true`.
     ///   - disabledMessage: Written to standard error when `isEnabled` returns `false`.
     ///   - onLaunch: A launch side effect run just before serving. Defaults to a no-op.
-    ///   - provider: The service's tool provider.
-    static func runOverStdioUntilExit(
+    ///   - register: Register the features the app wants to expose before starting the transport.
+    public static func runOverStdioUntilExit(
         name: String,
         version: String = bundleShortVersion,
-        capabilities: Server.Capabilities = stdioDefaultCapabilities,
         isEnabled: @Sendable () -> Bool = { true },
         disabledMessage: String? = nil,
         onLaunch: @Sendable () -> Void = {},
-        provider: any MCPToolProvider
+        register: @escaping @Sendable (Server) async throws -> Void
     ) -> Never {
         guard isEnabled() else {
             if let disabledMessage {
@@ -93,30 +84,12 @@ public extension MCPServer {
 
         onLaunch()
 
-        runOperationUntilExit(name: name) {
-            let server = MCPServer(
-                name: name,
-                version: version,
-                capabilities: capabilities,
-                provider: provider
-            )
-            try await server.run(transport: StdioTransport())
-        }
-    }
-
-    /// Runs an asynchronous server operation and owns process termination. Package access
-    /// keeps the exit behavior available to the subprocess regression fixture without
-    /// exposing a second public bootstrap API.
-    package static func runOperationUntilExit(
-        name: String,
-        operation: @escaping @Sendable () async throws -> Void
-    ) -> Never {
-        // Bridge the SDK's async server to this synchronous, never-returning entry point.
-        // The operation runs as a task and ends the process itself when the
-        // transport closes, so nothing here has to wait for it.
         Task {
             do {
-                try await operation()
+                let server = Server(name: name, version: version)
+                try await register(server)
+                try await server.start(transport: StdioTransport())
+                try await server.waitUntilFinished()
             } catch {
                 FileHandle.standardError.write(Data("\(name) MCP server failed to start: \(error)\n".utf8))
                 exit(EXIT_FAILURE)
