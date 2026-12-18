@@ -4,6 +4,17 @@
 
 - Track changes here before the next tagged release.
 
+## 0.7.0
+
+- Adopt the official Swift MCP SDK 1.0.
+- Remove `JSONLLog`.
+  Hosts now manage activity history independently of MCP.
+- Replace `MCPServer` and `MCPToolProvider` with direct registration on the SDK’s `Server`.
+  Synchronous hosts can register handlers in `StdioBootstrap.runOverStdioUntilExit`.
+- Use SDK prompt messages and resource errors directly.
+- Pass a Boolean to `textResult` when overriding the default success flag.
+- Require Swift 6.2.3 and the SDK’s minimum Apple platform versions.
+
 ## 0.6.1
 
 - Fix a launch crash on macOS 15 by checking debug logging through OSLog.

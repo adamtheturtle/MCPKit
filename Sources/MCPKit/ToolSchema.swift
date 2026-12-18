@@ -82,7 +82,7 @@ public func mcpTool(from descriptor: [String: Any]) -> Tool? {
         description: description,
         inputSchema: inputSchema,
         annotations: annotations,
-        _meta: meta
+        meta: meta
     )
 }
 
@@ -111,7 +111,7 @@ public func annotationMeta(from dict: [String: Any]?) -> Metadata? {
         fields[key] = mcpValue(value)
     }
     guard !fields.isEmpty else { return nil }
-    return Metadata(additionalFields: fields)
+    return Metadata(fields: fields)
 }
 
 /// Converts a whole catalog of JSON descriptors into the `Tool` list to advertise from

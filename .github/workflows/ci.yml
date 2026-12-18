@@ -73,15 +73,13 @@ jobs:
   linux:
     name: Linux
     runs-on: ubuntu-latest
-    container: swift:6.1
+    container: swift:6.2
     steps:
       - uses: actions/checkout@v7
 
       - name: Swift version
         run: swift --version
 
-      # Swift Testing suites use backtick test names that do not compile on Linux
-      # Swift 6.1 today. Build the library target as a cross-platform smoke check.
       - name: Build
         run: swift build --target MCPKit
 

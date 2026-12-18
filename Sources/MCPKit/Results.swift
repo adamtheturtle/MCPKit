@@ -2,33 +2,26 @@
 //  Results.swift
 //  MCPKit
 //
-//  Generic `CallTool.Result` builders shared by every host app's tool dispatch. They wrap
-//  the swift-sdk's verbose content-enum initializers (`.text(text:annotations:_meta:)`) so
-//  dispatch code reads cleanly.
-//
 
 import Foundation
 import MCP
 
-/// A plain-text tool result. `isError` nil marks success; pass `true` to flag a
+/// A plain-text tool result. Pass `true` to flag a
 /// tool-level error the client should surface.
 ///
 /// NUL bytes are rejected: they are valid in a Swift `String` but break JSON and stdio
 /// framing. Pass `Data` through ``textResult(utf8:isError:)`` when the payload may not be
 /// well-formed UTF-8.
-public func textResult(_ text: String, isError: Bool? = nil) -> CallTool.Result {
+public func textResult(_ text: String, isError: Bool = false) -> CallTool.Result {
     guard !text.unicodeScalars.contains(where: { $0.value == 0 }) else {
-        return CallTool.Result(
-            content: [.text(text: "Tool output contained a NUL byte.", annotations: nil, _meta: nil)],
-            isError: true
-        )
+        return .error("Tool output contained a NUL byte.")
     }
-    return CallTool.Result(content: [.text(text: text, annotations: nil, _meta: nil)], isError: isError)
+    return .text(text, isError: isError)
 }
 
 /// Decodes `data` as UTF-8 and returns a text tool result, or an error result when the
 /// bytes are not valid UTF-8.
-public func textResult(utf8 data: Data, isError: Bool? = nil) -> CallTool.Result {
+public func textResult(utf8 data: Data, isError: Bool = false) -> CallTool.Result {
     guard let text = String(data: data, encoding: .utf8) else {
         return errorResult("Tool output is not valid UTF-8.")
     }

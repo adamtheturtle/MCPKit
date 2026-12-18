@@ -1,22 +1,22 @@
-// swift-tools-version: 6.1
+// swift-tools-version: 6.2.3
 import PackageDescription
 
 let package = Package(
     name: "MCPKit",
     platforms: [
-        .macOS(.v13),
-        .macCatalyst(.v16),
-        .iOS(.v16),
-        .watchOS(.v9),
-        .tvOS(.v16),
-        .visionOS(.v1)
+        .macOS(.v15),
+        .macCatalyst(.v18),
+        .iOS(.v18),
+        .watchOS(.v11),
+        .tvOS(.v18),
+        .visionOS(.v2)
     ],
     products: [
         .library(name: "MCPKit", targets: ["MCPKit"])
     ],
     dependencies: [
         // The official Model Context Protocol Swift SDK, which MCPKit builds on.
-        .package(url: "https://github.com/modelcontextprotocol/swift-sdk.git", from: "0.12.1"),
+        .package(url: "https://github.com/modelcontextprotocol/swift-sdk.git", from: "1.0.0"),
         .package(url: "https://github.com/swiftlang/swift-docc-plugin", from: "1.4.5")
     ],
     targets: [
@@ -42,15 +42,9 @@ let package = Package(
             path: "Examples/HostApp",
             swiftSettings: [.swiftLanguageMode(.v6)]
         ),
-        .executableTarget(
-            name: "JSONLLogAppendFixture",
-            dependencies: ["MCPKit"],
-            path: "Tests/JSONLLogAppendFixture",
-            swiftSettings: [.swiftLanguageMode(.v6)]
-        ),
         .testTarget(
             name: "MCPKitTests",
-            dependencies: ["MCPKit", "MCPKitStdioFailureFixture", "JSONLLogAppendFixture"],
+            dependencies: ["MCPKit", "MCPKitStdioFailureFixture"],
             swiftSettings: [.swiftLanguageMode(.v6)]
         )
     ]

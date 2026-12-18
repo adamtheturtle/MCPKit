@@ -2,6 +2,6 @@ import MCPKit
 
 private struct FixtureFailure: Error {}
 
-MCPServer.runOperationUntilExit(name: "Fixture") {
+StdioBootstrap.runOverStdioUntilExit(name: "Fixture") { _ in
     throw FixtureFailure()
 }
