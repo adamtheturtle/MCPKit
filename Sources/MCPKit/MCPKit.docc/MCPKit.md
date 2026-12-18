@@ -8,7 +8,7 @@ Scaffolding for exposing Swift app features as a Model Context Protocol server.
 Register tools, prompts, and resources on the SDK’s `Server`.
 Use ``StdioBootstrap`` when a synchronous app entry point needs to run that server over stdio.
 
-The package also includes helpers for JSON-backed tool descriptors, loose argument coercion, result builders, prompt validation, and JSONL activity logging.
+The package also includes helpers for JSON-backed tool descriptors, loose argument coercion, result builders, and prompt validation.
 
 Client configuration metadata and installation belong to the separate `MCPClientInstall` package.
 See <doc:ClientInstallMigration> for a migration checklist when moving snippet generation out of a host app.
@@ -18,7 +18,6 @@ See <doc:ClientInstallMigration> for a migration checklist when moving snippet g
 ### Server
 
 - ``StdioBootstrap``
-- <doc:ActivityLogging>
 - <doc:ClientInstallMigration>
 
 ### Tool descriptors
@@ -37,7 +36,6 @@ See <doc:ClientInstallMigration> for a migration checklist when moving snippet g
 - ``jsonResult(_:)``
 - ``missingArgument(_:)``
 
-### Prompts and logging
+### Prompts
 
 - ``PromptError``
-- ``JSONLLog``

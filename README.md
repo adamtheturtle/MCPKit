@@ -16,7 +16,7 @@ Add the `MCPKit` product to your target dependencies.
 
 ## Product
 
-- `MCPKit`: Stdio bootstrap, argument helpers, result builders, and activity logging for MCP integrations.
+- `MCPKit`: Stdio bootstrap, argument helpers, and result builders for MCP integrations.
 - `MCPKitExample`: Minimal stdio host (`swift run MCPKitExample --mcp`) demonstrating tools, prompts, and bootstrap.
 
 ## Client configuration migration

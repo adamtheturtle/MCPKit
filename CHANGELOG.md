@@ -7,6 +7,7 @@
 ## 0.7.0
 
 - Adopt the official Swift MCP SDK 1.0.
+- Remove `JSONLLog`. Hosts now manage activity history independently of MCP.
 - Replace `MCPServer` and `MCPToolProvider` with direct registration on the SDK’s `Server`.
   Synchronous hosts can register handlers in `StdioBootstrap.runOverStdioUntilExit`.
 - Use SDK prompt messages and resource errors directly.

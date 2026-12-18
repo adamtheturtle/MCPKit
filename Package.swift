@@ -42,15 +42,9 @@ let package = Package(
             path: "Examples/HostApp",
             swiftSettings: [.swiftLanguageMode(.v6)]
         ),
-        .executableTarget(
-            name: "JSONLLogAppendFixture",
-            dependencies: ["MCPKit"],
-            path: "Tests/JSONLLogAppendFixture",
-            swiftSettings: [.swiftLanguageMode(.v6)]
-        ),
         .testTarget(
             name: "MCPKitTests",
-            dependencies: ["MCPKit", "MCPKitStdioFailureFixture", "JSONLLogAppendFixture"],
+            dependencies: ["MCPKit", "MCPKitStdioFailureFixture"],
             swiftSettings: [.swiftLanguageMode(.v6)]
         )
     ]
